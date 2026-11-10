@@ -98,7 +98,7 @@ test: release ## Run tests as standalone project
 .init: requirements.txt .CMakeUserPresets.json CMakePresets.json CMakeLists.txt ## Cmake configure in VERBOSE mode
 	perl -p -e 's/<hostSystemName>/${hostSystemName}/;' .CMakeUserPresets.json > CMakeUserPresets.json
 	#XXX -pip3 install --upgrade -r requirements.txt
-	cmake --preset dev -D CMAKE_CXX_SCAN_FOR_MODULES=YES -D FMT_USE_MODULES=YES --fresh --log-level=VERBOSE
+	cmake --preset dev-trace -D CMAKE_CXX_SCAN_FOR_MODULES=YES -D FMT_USE_MODULES=YES --fresh --log-level=VERBOSE
 	ln -sf build/dev/compile_commands.json .
 	touch .init
 

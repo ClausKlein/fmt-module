@@ -1,5 +1,5 @@
-# CMake 3.30 is required for C++23 `import std` support;
-cmake_minimum_required(VERSION 3.31...4.4)
+# Starting with CMake 3.30 is was required for C++23 `import std` support;
+cmake_minimum_required(VERSION 3.31...4.5)
 
 option(
     CMAKE_CXX_SCAN_FOR_MODULES
@@ -73,10 +73,14 @@ if(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
     if(FMT_MODULE)
         # Tell CMake that we explicitly want `import std`.
         # This will initialize the property on all targets declared after this to 1
-        if(${CMAKE_CXX_STANDARD} IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
+        if(CMAKE_CXX_STDLIB_MODULES_JSON AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0")
             set(CMAKE_CXX_MODULE_STD ON)
         else()
-            set(CMAKE_CXX_MODULE_STD OFF)
+            if(${CMAKE_CXX_STANDARD} IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
+                set(CMAKE_CXX_MODULE_STD ON)
+            else()
+                set(CMAKE_CXX_MODULE_STD OFF)
+            endif()
         endif()
 
         if(CMAKE_CXX_MODULE_STD)
@@ -100,8 +104,8 @@ include(cmake/CPM.cmake)
 cpmaddpackage(
     NAME fmt
     GITHUB_REPOSITORY fmtlib/fmt
-    GIT_TAG 12.2.0
-    VERSION 12.2.0
+    GIT_TAG 12.2.1
+    VERSION 12.2.1
     DOWNLOAD_ONLY ON
     # NO! PATCH_COMMAND git apply -p 1 ${CMAKE_CURRENT_SOURCE_DIR}/fmt.patch
 )
@@ -168,7 +172,7 @@ set_target_properties(
     PROPERTIES VERIFY_INTERFACE_HEADER_SETS ${PROJECT_IS_TOP_LEVEL}
 )
 target_compile_definitions(fmt-header-only INTERFACE FMT_HEADER_ONLY)
-target_compile_features(fmt-header-only INTERFACE cxx_std_23)
+target_compile_features(fmt-header-only INTERFACE cxx_std_17)
 
 # Unicode support requires compiling with /utf-8.
 target_compile_options(
