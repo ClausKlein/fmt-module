@@ -73,7 +73,10 @@ if(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
     if(FMT_MODULE)
         # Tell CMake that we explicitly want `import std`.
         # This will initialize the property on all targets declared after this to 1
-        if(CMAKE_CXX_STDLIB_MODULES_JSON AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0")
+        if(
+            CMAKE_CXX_STDLIB_MODULES_JSON
+            AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0"
+        )
             set(CMAKE_CXX_MODULE_STD ON)
         else()
             if(${CMAKE_CXX_STANDARD} IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
