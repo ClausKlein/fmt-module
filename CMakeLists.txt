@@ -12,7 +12,7 @@ include(cmake/prelude.cmake)
 #==================================================
 project(
     fmt
-    VERSION 12.2.2
+    VERSION 12.2.2.1
     DESCRIPTION "A modern formatting library"
     HOMEPAGE_URL https://fmt.dev/12.0/
     LANGUAGES CXX
@@ -108,7 +108,7 @@ cpmaddpackage(
     NAME fmt
     GITHUB_REPOSITORY fmtlib/fmt
     GIT_TAG main
-    VERSION 12.2.2
+    VERSION 12.2.2.1
     DOWNLOAD_ONLY ON
     PATCH_COMMAND git apply -p 1 ${CMAKE_CURRENT_SOURCE_DIR}/fmt.patch
 )
