@@ -12,7 +12,7 @@ include(cmake/prelude.cmake)
 #==================================================
 project(
     fmt
-    VERSION 12.2.0.3
+    VERSION 12.2.2
     DESCRIPTION "A modern formatting library"
     HOMEPAGE_URL https://fmt.dev/12.0/
     LANGUAGES CXX
@@ -41,7 +41,7 @@ option(FMT_IMPORT_STD "Import the module std" ${FMT_MODULE})
 
 if(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
     list(APPEND CPPdefinitions FMT_MODULE)
-    # FIXME: NO! list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
+    list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
 
     if(
         CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
@@ -107,10 +107,10 @@ include(cmake/CPM.cmake)
 cpmaddpackage(
     NAME fmt
     GITHUB_REPOSITORY fmtlib/fmt
-    GIT_TAG 12.2.1
-    VERSION 12.2.1
+    GIT_TAG main
+    VERSION 12.2.2
     DOWNLOAD_ONLY ON
-    # NO! PATCH_COMMAND git apply -p 1 ${CMAKE_CURRENT_SOURCE_DIR}/fmt.patch
+    PATCH_COMMAND git apply -p 1 ${CMAKE_CURRENT_SOURCE_DIR}/fmt.patch
 )
 
 # -----------------------------------------

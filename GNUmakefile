@@ -105,7 +105,7 @@ test: release ## Run tests as standalone project
 clean: ## Remove build directory
 	rm -rf build
 
-distclean: clean ## Remove all build arthefacts
+distclean: clean ## Remove all build artefacts
 	rm -rf stagedir .cache .init CMakeUserPresets.json compile_commands.json tags *.bak .*~
 	find . -name '*~' -delete
 
