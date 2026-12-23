@@ -177,6 +177,7 @@ jobs:
         run: |
           Add-Content "$env:GITHUB_ENV" 'UseMultiToolTask=true'
           Add-Content "$env:GITHUB_ENV" 'EnforceProcessCountAcrossBuilds=true'
+          cmake --version
           cmake --preset=ci-windows --log-level=VERBOSE
 
       - name: Configure macos
@@ -185,11 +186,14 @@ jobs:
         run: |
           source /Users/runner/.envrc
           make all && make clean || echo ignored!
+          cmake --version
           cmake --preset=ci-macos --log-level=VERBOSE
 
       - name: Configure ubuntu
         if: matrix.os == 'ubuntu-26.04'
-        run: cmake --preset=ci-ubuntu --log-level=VERBOSE
+        run: |
+          cmake --version
+          cmake --preset=ci-ubuntu --log-level=VERBOSE
 
       - name: Build
         run: cmake --build build/release --config Release -j 4

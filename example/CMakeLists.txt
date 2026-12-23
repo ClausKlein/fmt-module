@@ -7,7 +7,7 @@
 #   -D DISABLE_STDLIB_SET_ENV=YES
 #   -D USE_STDLIB_OPTIONS=YES
 
-cmake_minimum_required(VERSION 3.31...4.4)
+cmake_minimum_required(VERSION 3.31...4.5)
 
 if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4.0")
     set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
@@ -71,19 +71,52 @@ if(USE_STDLIB_OPTIONS OR APPLE)
 endif()
 
 file(
+    WRITE ${PROJECT_BINARY_DIR}/example.cppm
+    "
+export module example;
+
+extern \"C++\" {
+
+inline
+constexpr int value = 42;
+
+export struct data {
+    int member = value;
+};
+
+}
+"
+)
+
+file(
     WRITE ${PROJECT_BINARY_DIR}/main.cpp
     "
+import example;
+
 import std;
 
 int main() {
-    std::println(\"Hello modules!\");
+    data example;
+    std::println(\"Hello modules {}!\", example.member);
     return 0;
 }
 "
 )
 
-enable_testing()
+add_library(example STATIC)
+target_sources(
+    example
+    PUBLIC
+        FILE_SET CXX_MODULES
+            BASE_DIRS ${PROJECT_BINARY_DIR}
+            FILES ${PROJECT_BINARY_DIR}/example.cppm
+)
+target_compile_features(example PRIVATE cxx_std_23)
 
 add_executable(main main.cpp)
-target_compile_features(main PRIVATE cxx_std_${CMAKE_CXX_STANDARD})
+target_link_libraries(main PRIVATE example)
+target_compile_features(main PRIVATE cxx_std_23)
+
+enable_testing()
+
 add_test(NAME main COMMAND main)

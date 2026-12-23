@@ -1,22 +1,15 @@
-// Header-only configuration test
+// module-test: test the include of the header and the import of the module in
+// the same translation unit
 
-#ifdef FMT_MODULE
+// NOTE: only to see what if already included from an other library header?
+#include <fmt/format.h>
 
-#  ifdef FMT_IMPORT_STD
-import std;
-import std.compat;
-#  else
-#    include <string_view>
-#  endif
+#include <string_view>
+
+// TODO(CK): import std;
+// TODO(CK): import std.compat;
 
 import fmt;
-
-#else
-
-#  include "fmt/base.h"
-#  include "fmt/ostream.h"
-
-#endif
 
 // NOLINTNEXTLINE(bugprone-exception-escape)
 auto main() -> int {

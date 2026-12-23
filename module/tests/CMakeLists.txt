@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.31...4.4)
+cmake_minimum_required(VERSION 3.31...4.5)
 
 project(fmt_moddule_examples LANGUAGES CXX)
 
@@ -20,7 +20,12 @@ if(PROJECT_IS_TOP_LEVEL)
         set(CMAKE_CXX_SCAN_FOR_MODULES ON)
     endif()
 
-    if(CMAKE_GENERATOR STREQUAL "Ninja")
+    if(
+        CMAKE_CXX_STDLIB_MODULES_JSON
+        AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0"
+    )
+        set(FMT_MODULE ON)
+    elseif(CMAKE_GENERATOR STREQUAL "Ninja")
         if(
             CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
             AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 19.0
@@ -47,11 +52,13 @@ if(PROJECT_IS_TOP_LEVEL)
             STATUS
             "CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES=${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES}"
         )
+        message(WARNING "CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}")
+        message(
+            WARNING
+            "CMAKE_CXX_COMPILER_IMPORT_STD=${CMAKE_CXX_COMPILER_IMPORT_STD}"
+        )
     endif()
 endif()
-
-message(STATUS "CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}")
-message(STATUS "CMAKE_CXX_COMPILER_IMPORT_STD=${CMAKE_CXX_COMPILER_IMPORT_STD}")
 
 set(ALL_TESTS module-test)
 message(STATUS "Module tests to be built: ${ALL_TESTS}")

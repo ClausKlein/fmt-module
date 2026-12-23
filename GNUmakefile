@@ -8,6 +8,7 @@ MAKEFLAGS+= --warn-undefined-variables  # Warn when an undefined variable is ref
 
 # TODO: export CMAKE_CXX_COMPILER_LAUNCHER=ccache
 # TODO: export CMAKE_C_COMPILER_LAUNCHER=ccache
+# XXX export CMAKE_BUILD_TYPE=Release
 export CMAKE_CONFIG_TYPE=Release
 export CMAKE_CONFIGURATION_TYPES="Release;Debug"
 export CMAKE_EXPORT_COMPILE_COMMANDS=YES
@@ -73,7 +74,6 @@ format: distclean ## Format all files
 	codespell -w
 	git ls-files ::*CMakeLists.txt ::*.cmake ::*.cmake.in | xargs gersemi -i
 	git ls-files ::*.c ::*.h ::*.cc ::*.hh ::*.cxx ::*.cpp ::*.hpp ::*.cppm ::*.json | xargs clang-format -i
-
 check: .init ## Run clang-tidy
 	run-clang-tidy -p build/dev \
 	  -checks='-*,-misc-header-*,-misc-include-*,readability-identifier-*,-readability-identifier-length' \
@@ -82,7 +82,7 @@ check: .init ## Run clang-tidy
 	-ninja -C build/dev spell-check
 
 release: ## Make a CI release build
-	cmake --preset ci-${hostSystemName} -D CMAKE_CXX_SCAN_FOR_MODULES=1 # XXX --fresh
+	cmake --preset ci-${hostSystemName} -D CMAKE_CXX_SCAN_FOR_MODULES=1 --log-level=VERBOSE # XXX --fresh
 	ln -sf build/release/compile_commands.json .
 	cmake --build build/release --target all
 	cmake --install build/release --prefix $(CURDIR)/stagedir

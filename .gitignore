@@ -26,7 +26,6 @@ test-driver
 compile_commands.json
 .cache/
 .git
-.github/
 .idea/
 .vs/
 .vscode/

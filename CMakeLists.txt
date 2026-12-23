@@ -1,4 +1,4 @@
-# Starting with CMake 3.30 is was required for C++23 `import std` support;
+# Starting with CMake v4.5 C++23 `import std` supports as stable feature!
 cmake_minimum_required(VERSION 3.31...4.5)
 
 option(
@@ -39,7 +39,16 @@ option(
 )
 option(FMT_IMPORT_STD "Import the module std" ${FMT_MODULE})
 
-if(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
+if(
+    CMAKE_CXX_STDLIB_MODULES_JSON
+    AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0"
+)
+    list(APPEND CPPdefinitions FMT_MODULE)
+    if(NOT $ENV{CI})
+        list(APPEND CPPdefinitions FMT_IMPORT_STD)
+    endif()
+    list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
+elseif(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
     list(APPEND CPPdefinitions FMT_MODULE)
     list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
 
@@ -92,17 +101,26 @@ if(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
     endif()
 
     message(
-        STATUS
+        DEBUG
         "CMAKE_CXX_COMPILER_IMPORT_STD=${CMAKE_CXX_COMPILER_IMPORT_STD}"
     )
-    message(STATUS "CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}")
-    message(STATUS "CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}")
-    message(STATUS "CPPdefinitions=${CPPdefinitions}")
+    message(WARNING "CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}")
 endif()
+
+message(STATUS "CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}")
+message(STATUS "CPPdefinitions=${CPPdefinitions}")
 
 # ---- add dependency libraries ----
 
 include(cmake/CPM.cmake)
+
+# TODO(CK): not yet used!
+# cpmaddpackage(
+#     NAME googletest
+#     GITHUB_REPOSITORY google/googletest
+#     GIT_TAG v1.18.0
+#     VERSION 1.18.0
+# )
 
 cpmaddpackage(
     NAME fmt
@@ -176,6 +194,7 @@ set_target_properties(
 )
 target_compile_definitions(fmt-header-only INTERFACE FMT_HEADER_ONLY)
 target_compile_features(fmt-header-only INTERFACE cxx_std_17)
+set_target_properties(fmt-header-only PROPERTIES CXX_SCAN_FOR_MODULES OFF)
 
 # Unicode support requires compiling with /utf-8.
 target_compile_options(
@@ -194,14 +213,11 @@ if(FMT_MODULE)
         PUBLIC $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:MSVC>>:/utf-8>
     )
 
-    # FIXME: workaround for CMake error:
-    #   Target requires "CXX26" but CMake does not know the flags to enable it
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         target_compile_features(fmt-module PUBLIC cxx_std_23)
         target_compile_options(fmt-module PUBLIC /std:c++latest)
     else()
         target_compile_features(fmt-module PUBLIC cxx_std_26)
-        # TODO(CK): target_compile_features(fmt-module PUBLIC cxx_std_${CMAKE_CXX_STANDARD})
     endif()
 
     message(STATUS "FMT_MODULE=${FMT_MODULE}")
@@ -216,7 +232,7 @@ if(FMT_MODULE)
                 BASE_DIRS ${fmt_SOURCE_DIR}/include
                 FILES ${_fmt_public_header}
     )
-    target_compile_definitions(fmt-module PUBLIC ${CPPdefinitions})
+    target_compile_definitions(fmt-module PRIVATE ${CPPdefinitions})
     set_target_properties(
         fmt-module
         PROPERTIES VERIFY_INTERFACE_HEADER_SETS OFF
