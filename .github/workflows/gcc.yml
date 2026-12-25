@@ -46,6 +46,16 @@ jobs:
           export PATH=$HOME/.local/bin:$PATH
           cmake --version
           cmake --preset ci-Linux -D CMAKE_CXX_STANDARD=26 --log-level=VERBOSE
-          ninja -C build/release all
-          ninja -C build/release install
-          ninja -C build/release test
+
+      - name: Build
+        run: cmake --build build/release --config Release -j 4
+
+      - name: Verify interface headers
+        run: cmake --build build/release --config Release -j 4 --target all_verify_header_sets
+
+      - name: Install
+        run: cmake --install build/release --config Release  # see CMakePresets.json! --prefix stagedir
+
+      - name: Test
+        working-directory: build/release
+        run: ctest --output-on-failure --no-tests=error -C Release -j 4
