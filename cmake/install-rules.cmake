@@ -39,7 +39,6 @@ install(FILES ${_fmt_all_sources} DESTINATION ${FMT_INSTALL_CMAKEDIR}/module)
 write_basic_package_version_file(
     "${_package}ConfigVersion.cmake"
     COMPATIBILITY SameMajorVersion
-    ARCH_INDEPENDENT
 )
 
 configure_file(cmake/install-config.cmake install-config.cmake @ONLY)
