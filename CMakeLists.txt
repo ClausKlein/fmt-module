@@ -1,11 +1,5 @@
 # Starting with CMake v4.5 C++23 `import std` supports as stable feature!
-cmake_minimum_required(VERSION 3.31...4.5)
-
-option(
-    CMAKE_CXX_SCAN_FOR_MODULES
-    "Whether to scan C++ source files for module dependencies"
-    ON
-)
+cmake_minimum_required(VERSION 4.5)
 
 include(cmake/prelude.cmake)
 
@@ -27,85 +21,16 @@ if(NOT CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 endif()
 
-set(CMAKE_DEBUG_POSTFIX D)
-set(CMAKE_SKIP_TEST_ALL_DEPENDENCY OFF)
-
-option(BUILD_SHARED_LIBS "Build using shared libraries" OFF)
-
-option(
-    FMT_MODULE
-    "Export a CXX_MODULE fmt-module if possible"
-    ${CMAKE_CXX_SCAN_FOR_MODULES}
-)
+option(FMT_MODULE "Export a CXX_MODULE fmt-module if possible" ON)
 option(FMT_IMPORT_STD "Import the module std" ${FMT_MODULE})
 
-if(
-    CMAKE_CXX_STDLIB_MODULES_JSON
-    AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0"
-)
+if(CMAKE_CXX_SCAN_FOR_MODULES AND CMAKE_CXX_STDLIB_MODULES_JSON)
     list(APPEND CPPdefinitions FMT_MODULE)
-    if(NOT $ENV{CI})
-        list(APPEND CPPdefinitions FMT_IMPORT_STD)
-    endif()
+    list(APPEND CPPdefinitions FMT_IMPORT_STD)
     list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
-elseif(CMAKE_GENERATOR STREQUAL "Ninja" AND FMT_MODULE)
-    list(APPEND CPPdefinitions FMT_MODULE)
-    list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
-
-    if(
-        CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
-        AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 19.0
-    )
-        if(APPLE)
-            execute_process(
-                OUTPUT_VARIABLE LLVM_PREFIX
-                COMMAND brew --prefix llvm
-                COMMAND_ECHO STDOUT
-            )
-            string(STRIP ${LLVM_PREFIX} LLVM_PREFIX)
-        elseif(LINUX)
-            set(LLVM_PREFIX $ENV{LLVM_DIR})
-        endif()
-
-        add_compile_options(-stdlib=libc++)
-        add_link_options(-stdlib=libc++)
-    elseif(
-        CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
-        AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15.0
-    )
-        if(APPLE)
-            add_compile_options(-stdlib=libstdc++)
-            add_link_options(-stdlib=libstdc++)
-        endif()
-    endif()
-
-    if(FMT_MODULE)
-        # Tell CMake that we explicitly want `import std`.
-        # This will initialize the property on all targets declared after this to 1
-        if(
-            CMAKE_CXX_STDLIB_MODULES_JSON
-            AND CMAKE_VERSION VERSION_GREATER_EQUAL "4.5.0"
-        )
-            set(CMAKE_CXX_MODULE_STD ON)
-        else()
-            if(${CMAKE_CXX_STANDARD} IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
-                set(CMAKE_CXX_MODULE_STD ON)
-            else()
-                set(CMAKE_CXX_MODULE_STD OFF)
-            endif()
-        endif()
-
-        if(CMAKE_CXX_MODULE_STD)
-            list(APPEND CPPdefinitions FMT_IMPORT_STD)
-        endif()
-    endif()
-
-    message(
-        DEBUG
-        "CMAKE_CXX_COMPILER_IMPORT_STD=${CMAKE_CXX_COMPILER_IMPORT_STD}"
-    )
-    message(WARNING "CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}")
 endif()
+
+message(DEBUG "CMAKE_CXX_COMPILER_IMPORT_STD=${CMAKE_CXX_COMPILER_IMPORT_STD}")
 
 message(STATUS "CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}")
 message(STATUS "CPPdefinitions=${CPPdefinitions}")

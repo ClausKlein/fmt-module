@@ -1,10 +1,4 @@
-cmake_minimum_required(VERSION 3.31...4.5)
-
-option(
-    CMAKE_CXX_SCAN_FOR_MODULES
-    "Whether to scan C++ source files for module dependencies"
-    ON
-)
+cmake_minimum_required(VERSION 4.5)
 
 include(../cmake/prelude.cmake)
 
@@ -18,12 +12,17 @@ include(../cmake/windows-set-path.cmake OPTIONAL)
 if(PROJECT_IS_TOP_LEVEL)
     enable_testing()
 
-    # XXX set(CMAKE_CXX_MODULE_STD ON)
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_EXTENSIONS OFF)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-    find_package(fmt 12.2.2.1 EXACT REQUIRED HINT ../stagedir/lib)
+    find_package(
+        fmt
+        12.2.2.1
+        EXACT
+        REQUIRED
+        HINTS "${CMAKE_CURRENT_LIST_DIR}/../stagedir"
+    )
     # TODO(CK): find_package(GTest 1.18.0)
 endif()
 
@@ -108,7 +107,6 @@ if(CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$" AND CMAKE_CXX_SCAN_FOR_MODULES)
             "-D CMAKE_BUILD_TYPE=$<CONFIG>"
             "-D CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
             "-D CPPdefinitions=${CPPdefinitions}"
-            # XXX "-D CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}"
             "-D CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}"
             "-D CMAKE_CXX_STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
             "-D CMAKE_EXPERIMENTAL_CXX_IMPORT_STD=${CMAKE_EXPERIMENTAL_CXX_IMPORT_STD}"

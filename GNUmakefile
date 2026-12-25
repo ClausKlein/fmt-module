@@ -65,14 +65,14 @@ else ifeq (${hostSystemName},Linux)
   # export CMAKE_CXX_STDLIB_MODULES_JSON:=${LLVM_DIR}/lib/c++/$(STDLIB).modules.json
 endif
 
-.PHONY: all release check test format clean distclean
+.PHONY: all release check test example format clean distclean
 all: .init ## Default make all
 	cmake --workflow --preset dev
 	#XXX cmake --build --preset dev --target all_verify_header_sets
 
 format: distclean ## Format all files
 	codespell -w
-	git ls-files ::*CMakeLists.txt ::*.cmake ::*.cmake.in | xargs gersemi -i
+	git ls-files ::*CMakeLists.txt ::*.cmake ::*.cmake.in | xargs gersemi -i --no-warn-about-unknown-commands
 	git ls-files ::*.c ::*.h ::*.cc ::*.hh ::*.cxx ::*.cpp ::*.hpp ::*.cppm ::*.json | xargs clang-format -i
 check: .init ## Run clang-tidy
 	run-clang-tidy -p build/dev \
@@ -95,6 +95,10 @@ test: release ## Run tests as standalone project
 	cmake --build build/tests -- -v -j 1
 	ctest --test-dir build/tests
 
+example:
+	cmake -G Ninja -S example -B build/example --fresh
+	ninja -C build/example test
+
 .init: requirements.txt .CMakeUserPresets.json CMakePresets.json CMakeLists.txt ## Cmake configure in VERBOSE mode
 	perl -p -e 's/<hostSystemName>/${hostSystemName}/;' .CMakeUserPresets.json > CMakeUserPresets.json
 	#XXX -pip3 install --upgrade -r requirements.txt
@@ -106,7 +110,7 @@ clean: ## Remove build directory
 	rm -rf build
 
 distclean: clean ## Remove all build artefacts
-	rm -rf stagedir .cache .init CMakeUserPresets.json compile_commands.json tags *.bak .*~
+	rm -rf .cache .init CMakeUserPresets.json compile_commands.json tags *.bak .*~
 	find . -name '*~' -delete
 
 # Helper targets

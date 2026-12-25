@@ -13,7 +13,7 @@ on:
 
 jobs:
   lint:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
   coverage:
     needs: [lint]
 
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     # To enable coverage, delete the last line from the conditional below and
     # edit the "<name>" placeholder to your GitHub name.
@@ -51,7 +51,6 @@ jobs:
 
       - name: Install codespell
         run: pip3 install codespell cmake ninja
-
 
       - name: Install LCov
         run: sudo apt-get update -q
@@ -78,9 +77,9 @@ jobs:
   sanitize:
     needs: [lint]
 
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
-    env: {CXX: clang++-22}
+    env: {CXX: clang++-23}
 
     steps:
       - uses: actions/checkout@v4
@@ -93,13 +92,13 @@ jobs:
 
       - name: Install static analyzers
         run: |
-          # Install clang/llvm 22
+          # Install clang/llvm 23
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 22 all
+          sudo ./llvm.sh 23 all
           sudo update-alternatives --install \
             /usr/bin/clang-tidy clang-tidy \
-            /usr/bin/clang-tidy-22 150
+            /usr/bin/clang-tidy-23 150
 
       - name: Configure
         run: cmake --preset=ci-sanitize --log-level=VERBOSE
@@ -124,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-26.04, windows-2025-vs2026]
+        os: [macos-latest, ubuntu-latest, windows-latest]
 
     runs-on: ${{ matrix.os }}
 
@@ -138,42 +137,34 @@ jobs:
         run: pip3 install codespell cmake ninja
 
       - name: Install static analyzers
-        if: matrix.os == 'ubuntu-26.04'
+        if: matrix.os == 'ubuntu-latest'
         run: |
-          # Install clang/llvm 22
+          # Install clang/llvm 23
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 22 all
+          sudo ./llvm.sh 23 all
           sudo update-alternatives --install \
             /usr/bin/clang-tidy clang-tidy \
-            /usr/bin/clang-tidy-22 150
+            /usr/bin/clang-tidy-23 150
 
       - name: Install gcc-16
         if: startsWith(matrix.os, 'macos')
         run: |
           brew install gcc
           echo 'export CXX=g++-16' >> /Users/runner/.envrc
-          # brew install llvm@22
+          # brew install llvm@23
           # echo 'export PATH="/opt/homebrew/opt/llvm/bin:$PATH"' >> /Users/runner/.envrc
           # echo 'export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"' >> /Users/runner/.envrc
           # echo 'export CPPFLAGS="-L/opt/homebrew/opt/llvm/include"' >> /Users/runner/.envrc
 
-      # # see https://github.com/marketplace/actions/enable-developer-command-prompt
-      # - uses: ilammy/msvc-dev-cmd@v1
-      #   if: matrix.os == 'windows-2025-vs2026'
-      #   # with:
-      #   #   vsversion: 2026
-      #   #   arch: x64
-
-      - name: Setup MSVC
-        uses: TheMrMilchmann/setup-msvc-dev@v4
-        if: matrix.os == 'windows-2025-vs2026'
+      # see https://github.com/marketplace/actions/enable-developer-command-prompt
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: matrix.os == 'windows-latest'
         with:
           arch: x64
-          vs-version: '[18.0,19.0)'
 
       - name: Configure windows
-        if: matrix.os == 'windows-2025-vs2026'
+        if: matrix.os == 'windows-latest'
         run: |
           Add-Content "$env:GITHUB_ENV" 'UseMultiToolTask=true'
           Add-Content "$env:GITHUB_ENV" 'EnforceProcessCountAcrossBuilds=true'
@@ -190,7 +181,7 @@ jobs:
           cmake --preset=ci-macos --log-level=VERBOSE
 
       - name: Configure ubuntu
-        if: matrix.os == 'ubuntu-26.04'
+        if: matrix.os == 'ubuntu-latest'
         run: |
           cmake --version
           cmake --preset=ci-ubuntu --log-level=VERBOSE
@@ -209,7 +200,7 @@ jobs:
     # Deploy docs only when builds succeed
     needs: [sanitize, test]
 
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     # To enable, first you have to create an orphaned gh-pages branch:
     #

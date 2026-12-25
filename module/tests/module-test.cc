@@ -2,12 +2,16 @@
 // the same translation unit
 
 // NOTE: only to see what if already included from an other library header?
-#include <fmt/format.h>
+// FIXME: GCC 15 on Linux fails to merge declarations from headers and modules.
+#if !(defined(__linux__) && defined(__GNUC__) && !defined(__clang__) && \
+      __GNUC__ == 15)
+#  include <fmt/format.h>
+#endif
 
 #include <string_view>
 
-// TODO(CK): import std;
-// TODO(CK): import std.compat;
+import std;
+import std.compat;
 
 import fmt;
 

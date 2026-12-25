@@ -32,6 +32,7 @@ compile_commands.json
 .init
 build/
 cmake-build-*/
+gcm.cache/
 stagedir/
 prefix/
 CMakeLists.txt.user
