@@ -109,6 +109,9 @@ if(CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$" AND CMAKE_CXX_SCAN_FOR_MODULES)
             "-D CPPdefinitions=${CPPdefinitions}"
             "-D CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}"
             "-D CMAKE_CXX_STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
+            --test-command ${CMAKE_CTEST_COMMAND} -C $<CONFIG>
+            --output-on-failure
+            --no-tests=error
     )
 endif()
 # gersemi: on

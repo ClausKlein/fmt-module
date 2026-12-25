@@ -8,8 +8,7 @@ extern "C++" {
 namespace detail {
 
 // FIXME: as a workaround uncomment next line:
-inline
-constexpr bool is_big_endian = false;
+inline constexpr bool is_big_endian = false;
 
 }  // namespace detail
 
