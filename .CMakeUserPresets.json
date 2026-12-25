@@ -62,9 +62,10 @@
       "trace": {
         "mode": "expand",
         "source": [
-          "CMakeDetermineCompilerSupport.cmake",
-          "CMakeDetermineCompilerId.cmake",
-          "Clang-CXX-CXXImportStd.cmake"
+          "NO!-CMakeDetermineCompilerId.cmake",
+          "NO!-CMakeDetermineCompilerSupport.cmake",
+          "Clang-CXX-CXXImportStd.cmake",
+          "GNU-CXX-CXXImportStd.cmake"
         ]
       }
     },

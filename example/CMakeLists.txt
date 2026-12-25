@@ -1,89 +1,140 @@
-# MRE: g++-16: error: unrecognized command-line option '-stdlib=libstdc++'
+# MRE: GCC 16 exposes a constexpr variable as a TU-local entity
+# within an extern "C++" linkage specification in a named module.
 #
-# usage:
-#   cmake -S . -G Ninja -B build --fresh
+# Usage:
+#   CXX=g++-16 cmake -S . -G Ninja -B build --fresh
+#   cmake --build build --verbose
+#   ctest --test-dir build --output-on-failure
 #
-# options
-#   -D DISABLE_STDLIB_SET_ENV=YES
-#   -D USE_STDLIB_OPTIONS=YES
+# Options:
+#   -D USE_GLOBAL_MODULE=ON|OFF
+#   -D USE_INLINE_VARIABLE=ON|OFF
+#   -D USE_FUNCTION_TEMPLATE=ON|OFF
 
-cmake_minimum_required(VERSION 3.31...4.4)
+cmake_minimum_required(VERSION 4.5)
 
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4.0")
-    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-        "f35a9ac6-8463-4d38-8eec-5d6008153e7d"
-    )
-elseif(CMAKE_VERSION VERSION_GREATER_EQUAL "4.3.0")
-    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-        "451f2fe2-a8a2-47c3-bc32-94786d8fc91b"
-    )
-elseif(CMAKE_VERSION VERSION_GREATER_EQUAL "3.30.0")
-    if(CMAKE_VERSION VERSION_LESS "3.31.8")
-        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-            "0e5b6991-d74f-4b3d-a41c-cf096e0b2508"
-        )
-    elseif(CMAKE_VERSION VERSION_LESS "4.0.0")
-        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-            "d0edc3af-4c50-42ea-a356-e2862fe7a444"
-        )
-    elseif(CMAKE_VERSION VERSION_LESS "4.0.3")
-        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-            "a9e1cf81-9932-4810-974b-6eccaf14e457"
-        )
-    elseif(CMAKE_VERSION VERSION_LESS "4.3.0")
-        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-            "d0edc3af-4c50-42ea-a356-e2862fe7a444"
-        )
-    endif()
-endif()
-
-# PREVENT CMake Error in CMakeLists.txt:
-#   The "CXX_MODULE_STD" property on target "main" requires toolchain support,
-#   but it was not provided.  Reason:
-#
-#     Toolchain does not support discovering module metadata
-if(NOT DISABLE_STDLIB_SET_ENV)
-    set(ENV{CXX} "g++-16")
-    set(ENV{CXXFLAGS} "-stdlib=libstdc++")
-endif()
-
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_CXX_MODULE_STD ON)
-set(CMAKE_CXX_SCAN_FOR_MODULES ON)
-set(CMAKE_SKIP_TEST_ALL_DEPENDENCY OFF)
+include(../cmake/prelude.cmake)
 
 ##################################################
-project("use_module_std" LANGUAGES CXX)
+project(tu_local_example LANGUAGES CXX)
 ##################################################
 
 if(NOT CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD 23)
 endif()
 
-set(CMAKE_CXX_STANDARD_REQUIRED YES)
-set(CMAKE_CXX_EXTENSIONS NO)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(USE_STDLIB_OPTIONS OR APPLE)
-    if(ENV{CXXFLAGS} STREQUAL -stdlib=libstdc++)
-        add_compile_options(-stdlib=libstdc++)
-        add_link_options(-stdlib=libstdc++)
-    endif()
+option(
+    USE_GLOBAL_MODULE
+    "Attach declarations to the global module using extern C++"
+    ON
+)
+
+option(USE_INLINE_VARIABLE "Declare the constexpr variable as inline" ON)
+
+option(
+    USE_FUNCTION_TEMPLATE
+    "Use an exported function template instead of a function"
+    ON
+)
+
+message(STATUS "CMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}")
+message(STATUS "USE_GLOBAL_MODULE=${USE_GLOBAL_MODULE}")
+message(STATUS "USE_INLINE_VARIABLE=${USE_INLINE_VARIABLE}")
+message(STATUS "USE_FUNCTION_TEMPLATE=${USE_FUNCTION_TEMPLATE}")
+
+# Configure the linkage specification.
+if(USE_GLOBAL_MODULE)
+    set(GLOBAL_MODULE_BEGIN "extern \"C++\" {")
+    set(GLOBAL_MODULE_END "}")
+else()
+    set(GLOBAL_MODULE_BEGIN "")
+    set(GLOBAL_MODULE_END "")
 endif()
 
-file(
-    WRITE ${PROJECT_BINARY_DIR}/main.cpp
-    "
-import std;
+# Configure the linkage of the constexpr variable.
+if(USE_INLINE_VARIABLE)
+    set(INLINE_VARIABLE "inline ")
+else()
+    set(INLINE_VARIABLE "")
+endif()
 
-int main() {
-    std::println(\"Hello modules!\");
+# Configure the exported function or function template.
+if(USE_FUNCTION_TEMPLATE)
+    set(FUNCTION_TEMPLATE "export template <typename T>")
+    set(VALUE_TYPE "T")
+else()
+    set(FUNCTION_TEMPLATE "export")
+    set(VALUE_TYPE "int")
+endif()
+
+# Generate the module interface.
+set(MODULE_SOURCE
+    [=[
+export module example;
+
+@GLOBAL_MODULE_BEGIN@
+
+namespace detail {
+
+@INLINE_VARIABLE@constexpr bool is_big_endian = false;
+
+}  // namespace detail
+
+@FUNCTION_TEMPLATE@
+inline constexpr auto convert(@VALUE_TYPE@ value) noexcept -> @VALUE_TYPE@ {
+    if (detail::is_big_endian) {
+        return -value;
+    }
+    return value;
+}
+
+@GLOBAL_MODULE_END@
+]=]
+)
+
+string(CONFIGURE "${MODULE_SOURCE}" MODULE_SOURCE @ONLY)
+
+file(
+    CONFIGURE
+    OUTPUT "${PROJECT_BINARY_DIR}/example.cppm"
+    CONTENT "${MODULE_SOURCE}"
+    @ONLY
+)
+
+# Generate the module consumer.
+file(
+    CONFIGURE
+    OUTPUT "${PROJECT_BINARY_DIR}/main.cpp"
+    CONTENT
+        [=[
+import example;
+
+auto main() -> int {
+    static_assert(convert(42) == 42);
     return 0;
 }
-"
+]=]
+    @ONLY
 )
+
+# Build the named module.
+add_library(example STATIC)
+
+target_sources(
+    example
+    PUBLIC
+        FILE_SET CXX_MODULES
+            BASE_DIRS "${PROJECT_BINARY_DIR}"
+            FILES "${PROJECT_BINARY_DIR}/example.cppm"
+)
+
+# Build the module consumer.
+add_executable(example-main "${PROJECT_BINARY_DIR}/main.cpp")
+target_link_libraries(example-main PRIVATE example)
 
 enable_testing()
 
-add_executable(main main.cpp)
-target_compile_features(main PRIVATE cxx_std_${CMAKE_CXX_STANDARD})
-add_test(NAME main COMMAND main)
+add_test(NAME example-main COMMAND example-main)

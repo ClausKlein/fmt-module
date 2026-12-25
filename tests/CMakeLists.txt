@@ -1,10 +1,4 @@
-cmake_minimum_required(VERSION 3.31...4.4)
-
-option(
-    CMAKE_CXX_SCAN_FOR_MODULES
-    "Whether to scan C++ source files for module dependencies"
-    ON
-)
+cmake_minimum_required(VERSION 4.5)
 
 include(../cmake/prelude.cmake)
 
@@ -18,47 +12,75 @@ include(../cmake/windows-set-path.cmake OPTIONAL)
 if(PROJECT_IS_TOP_LEVEL)
     enable_testing()
 
-    set(CMAKE_CXX_MODULE_STD ON)
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_EXTENSIONS OFF)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-    find_package(fmt 12.2.0.2 EXACT REQUIRED HINT ../stagedir/lib)
-
-    #XXX add_subdirectory(.. fmt-module)
+    find_package(
+        fmt
+        12.2.2.1
+        EXACT
+        REQUIRED
+        HINTS "${CMAKE_CURRENT_LIST_DIR}/../stagedir"
+    )
+    # TODO(CK): find_package(GTest 1.18.0)
 endif()
 
 # -------------------------------------------
 # -- OPTIONAL: Collect the fmt test sources --
 # -------------------------------------------
-if(
-    EXISTS ${fmt_SOURCE_DIR}/test/header-only-test.cc
-    AND NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/header-only-test.cc
+set(_tests
+    header-only-test.cc
+    # XXX module-test.cc
+    test-main.cc
+    gtest-extra.cc
+    gtest-extra.h
 )
-    configure_file(
-        ${fmt_SOURCE_DIR}/test/header-only-test.cc
-        ${CMAKE_CURRENT_SOURCE_DIR}/header-only-test.cc
-        COPYONLY
+foreach(_test ${_tests})
+    if(
+        EXISTS ${fmt_SOURCE_DIR}/test/${_test}
+        AND NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${_test}
     )
-endif()
+        configure_file(
+            ${fmt_SOURCE_DIR}/test/${_test}
+            ${CMAKE_CURRENT_SOURCE_DIR}/${_test}
+            COPYONLY
+        )
+    endif()
+    cmake_path(REMOVE_EXTENSION _test)
+    if(${_test} STREQUAL gtest-extra OR ${_test} STREQUAL test-main)
+        continue()
+    endif()
+    add_executable(${_test} ${_test}.cc)
+endforeach()
 
 # ---- Tests ----
 
-add_executable(header-only-test header-only-test.cc)
-
-if(CMAKE_CXX_SCAN_FOR_MODULES)
-    if(TARGET fmt::fmt-module)
-        target_link_libraries(header-only-test fmt::fmt-module)
-        # FIXME: message(WARNING "Add to header-only-test CPPdefinitions=${CPPdefinitions}")
-        # FIXME: target_compile_definitions(header-only-test PRIVATE ${CPPdefinitions})
-    else()
-        # XXX message(FATAL_ERROR "NOT TARGET fmt::fmt-module!")
-        target_link_libraries(header-only-test fmt::fmt-header-only)
-    endif()
-else()
-    message(WARNING "Missing or disabled support for CXX_MODULES!")
-    target_link_libraries(header-only-test fmt::fmt-header-only)
+# TODO(CK): not yet!
+if(NO AND FMT_USE_MODULES)
+    target_sources(module-test PRIVATE test-main.cc)
+    target_compile_features(module-test PRIVATE cxx_std_23)
+    target_link_libraries(
+        module-test
+        fmt::fmt-module
+        gtest-extra
+        GTest::gtest_main
+    )
 endif()
+
+if(TARGET GTest::gmock AND TARGET GTest::gtest)
+    add_library(gtest-extra gtest-extra.cc gtest-extra.h) # FIXME: needs fmt/os.h CK?
+    set_target_properties(gtest-extra PROPERTIES CXX_SCAN_FOR_MODULES OFF)
+    target_link_libraries(
+        gtest-extra
+        PUBLIC fmt::fmt-header-only GTest::gmock GTest::gtest
+    )
+endif()
+
+set_target_properties(header-only-test PROPERTIES CXX_SCAN_FOR_MODULES OFF)
+target_link_libraries(header-only-test PRIVATE fmt::fmt-header-only)
+# NOTE: origin tests needs more ...
+# TODO(CK): target_sources(header-only-test ../os.cc)
 
 if(NOT DEFINED CMAKE_PREFIX_PATH)
     set(CMAKE_PREFIX_PATH ${CMAKE_INSTALL_PREFIX})
@@ -82,23 +104,26 @@ if(CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$" AND CMAKE_CXX_SCAN_FOR_MODULES)
             "-D CMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
             "-D CMAKE_CXX_EXTENSIONS=${CMAKE_CXX_EXTENSIONS}"
             "-D CMAKE_CXX_STANDARD_REQUIRED=${CMAKE_CXX_STANDARD_REQUIRED}"
+            "-D CMAKE_BUILD_RPATH=${CMAKE_BUILD_RPATH}"
             "-D CMAKE_BUILD_TYPE=$<CONFIG>"
             "-D CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
             "-D CPPdefinitions=${CPPdefinitions}"
-            "-D CMAKE_CXX_MODULE_STD=${CMAKE_CXX_MODULE_STD}"
             "-D CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}"
             "-D CMAKE_CXX_STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
-            "-D CMAKE_EXPERIMENTAL_CXX_IMPORT_STD=${CMAKE_EXPERIMENTAL_CXX_IMPORT_STD}"
+            --test-command ${CMAKE_CTEST_COMMAND} -C $<CONFIG>
+            --output-on-failure
+            --no-tests=error
     )
 endif()
 # gersemi: on
 
 # ---- Setup strict Compiler Warnings ----
 
+# TODO(CK): add_test(NAME module-test COMMAND module-test)
 add_test(NAME header-only-test COMMAND header-only-test)
 
 # ---- End-of-file commands ----
 
 if(NOT PROJECT_IS_TOP_LEVEL)
-    add_folders(Tests)
+    add_folders(tests)
 endif()

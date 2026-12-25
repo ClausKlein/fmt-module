@@ -13,12 +13,12 @@ on:
 
 jobs:
   lint:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@main
         with: {python-version: "3.14"}
 
       - name: Install codespell
@@ -35,7 +35,7 @@ jobs:
   coverage:
     needs: [lint]
 
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     # To enable coverage, delete the last line from the conditional below and
     # edit the "<name>" placeholder to your GitHub name.
@@ -44,14 +44,13 @@ jobs:
     if: github.repository_owner == '<name>'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@main
         with: {python-version: "3.14"}
 
       - name: Install codespell
         run: pip3 install codespell cmake ninja
-
 
       - name: Install LCov
         run: sudo apt-get update -q
@@ -71,21 +70,21 @@ jobs:
         run: cmake --build build/coverage -t coverage
 
       - name: Submit to codecov.io
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@main
         with:
           file: build/coverage/coverage.info
 
   sanitize:
     needs: [lint]
 
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
-    env: {CXX: clang++-22}
+    env: {CXX: clang++-23}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@main
         with: {python-version: "3.14"}
 
       - name: Install codespell
@@ -93,13 +92,13 @@ jobs:
 
       - name: Install static analyzers
         run: |
-          # Install clang/llvm 22
+          # Install clang/llvm 23
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 22 all
+          sudo ./llvm.sh 23 all
           sudo update-alternatives --install \
             /usr/bin/clang-tidy clang-tidy \
-            /usr/bin/clang-tidy-22 150
+            /usr/bin/clang-tidy-23 150
 
       - name: Configure
         run: cmake --preset=ci-sanitize --log-level=VERBOSE
@@ -124,75 +123,74 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-26.04, windows-2025-vs2026]
+        os: [macos-latest, ubuntu-latest, windows-latest]
 
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@main
         with: {python-version: "3.14"}
 
       - name: Install codespell
         run: pip3 install codespell cmake ninja
 
       - name: Install static analyzers
-        if: matrix.os == 'ubuntu-26.04'
+        if: matrix.os == 'ubuntu-latest'
         run: |
-          # Install clang/llvm 22
+          # Install clang/llvm 23
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 22 all
+          sudo ./llvm.sh 23 all
           sudo update-alternatives --install \
             /usr/bin/clang-tidy clang-tidy \
-            /usr/bin/clang-tidy-22 150
+            /usr/bin/clang-tidy-23 150
 
       - name: Install gcc-16
         if: startsWith(matrix.os, 'macos')
         run: |
           brew install gcc
           echo 'export CXX=g++-16' >> /Users/runner/.envrc
-          # brew install llvm@22
+          # brew install llvm@23
           # echo 'export PATH="/opt/homebrew/opt/llvm/bin:$PATH"' >> /Users/runner/.envrc
           # echo 'export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"' >> /Users/runner/.envrc
           # echo 'export CPPFLAGS="-L/opt/homebrew/opt/llvm/include"' >> /Users/runner/.envrc
 
-      # # see https://github.com/marketplace/actions/enable-developer-command-prompt
-      # - uses: ilammy/msvc-dev-cmd@v1
-      #   if: matrix.os == 'windows-2025-vs2026'
-      #   # with:
-      #   #   vsversion: 2026
-      #   #   arch: x64
-
-      - name: Setup MSVC
-        uses: TheMrMilchmann/setup-msvc-dev@v4
-        if: matrix.os == 'windows-2025-vs2026'
+      # see https://github.com/marketplace/actions/enable-developer-command-prompt
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: matrix.os == 'windows-latest'
         with:
           arch: x64
-          vs-version: '[18.0,19.0)'
 
       - name: Configure windows
-        if: matrix.os == 'windows-2025-vs2026'
+        if: matrix.os == 'windows-latest'
         run: |
           Add-Content "$env:GITHUB_ENV" 'UseMultiToolTask=true'
           Add-Content "$env:GITHUB_ENV" 'EnforceProcessCountAcrossBuilds=true'
+          cmake --version
           cmake --preset=ci-windows --log-level=VERBOSE
 
       - name: Configure macos
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-latest'
         shell: bash
         run: |
           source /Users/runner/.envrc
           make all && make clean || echo ignored!
+          cmake --version
           cmake --preset=ci-macos --log-level=VERBOSE
 
       - name: Configure ubuntu
-        if: matrix.os == 'ubuntu-26.04'
-        run: cmake --preset=ci-ubuntu --log-level=VERBOSE
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cmake --version
+          cmake --preset=ci-ubuntu --log-level=VERBOSE
 
       - name: Build
         run: cmake --build build/release --config Release -j 4
+
+      - name: Verify interface headers
+        run: cmake --build build/release --config Release -j 4 --target all_verify_header_sets
 
       - name: Install
         run: cmake --install build/release --config Release  # see CMakePresets.json! --prefix stagedir
@@ -205,7 +203,7 @@ jobs:
     # Deploy docs only when builds succeed
     needs: [sanitize, test]
 
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     # To enable, first you have to create an orphaned gh-pages branch:
     #
@@ -223,9 +221,9 @@ jobs:
       && github.repository_owner == '<name>'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@main
         with: {python-version: "3.14"}
 
       - name: Install m.css dependencies
@@ -240,7 +238,7 @@ jobs:
           -P cmake/docs-ci.cmake
 
       - name: Deploy docs
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@main
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: build/docs/html

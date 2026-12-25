@@ -1,14 +1,88 @@
-diff --git a/module/fmt.cppm b/module/fmt.cppm
-index 67c6b82..45973f7 100644
---- a/module/fmt.cppm
-+++ b/module/fmt.cppm
-@@ -1,6 +1,8 @@
+diff --git a/include/fmt/format-inl.h b/include/fmt/format-inl.h
+index 47904f6..c618a4d 100644
+--- a/include/fmt/format-inl.h
++++ b/include/fmt/format-inl.h
+@@ -133,9 +133,9 @@ using zmij::detail::write2;
+ using zmij::detail::write_digits;
+ 
+ #if FMT_USE_INT128 && defined(__APPLE__)
+-constexpr bool use_umul128_hi64 = true;  // Use umul128_hi64 for division.
++inline constexpr bool use_umul128_hi64 = true;  // Use umul128_hi64 for division.
+ #else
+-constexpr bool use_umul128_hi64 = false;
++inline constexpr bool use_umul128_hi64 = false;
+ #endif
+ 
+ inline FMT_CONSTEXPR auto umul128_hi64(uint64_t x, uint64_t y) noexcept
+@@ -496,17 +496,17 @@ inline auto count_trailing_nonzeros(uint64_t x) noexcept -> int {
+ 
+ using fmt::detail::digits2;
+ 
+-constexpr int div10k_exp = 40;
+-constexpr uint32_t div10k_sig = uint32_t((1ull << div10k_exp) / 10000 + 1);
+-constexpr uint32_t neg10k_u32 = uint32_t((1ull << 32) - 10000);
++inline constexpr int div10k_exp = 40;
++inline constexpr uint32_t div10k_sig = uint32_t((1ull << div10k_exp) / 10000 + 1);
++inline constexpr uint32_t neg10k_u32 = uint32_t((1ull << 32) - 10000);
+ 
+-constexpr int div100_exp = 19;
+-constexpr uint32_t div100_sig = (1 << div100_exp) / 100 + 1;
+-constexpr uint32_t neg100_u32 = (1 << 16) - 100;
++inline constexpr int div100_exp = 19;
++inline constexpr uint32_t div100_sig = (1 << div100_exp) / 100 + 1;
++inline constexpr uint32_t neg100_u32 = (1 << 16) - 100;
+ 
+-constexpr int div10_exp = 10;
+-constexpr uint32_t div10_sig = (1 << div10_exp) / 10 + 1;
+-constexpr uint32_t neg10_u32 = (1 << 8) - 10;
++inline constexpr int div10_exp = 10;
++inline constexpr uint32_t div10_sig = (1 << div10_exp) / 10 + 1;
++inline constexpr uint32_t neg10_u32 = (1 << 8) - 10;
+ 
+ FMT_INLINE_VARIABLE constexpr uint64_t zeros = 0x0101010101010101u * '0';
+ 
+diff --git a/include/fmt/format.h b/include/fmt/format.h
+index da025a7..37dcea1 100644
+--- a/include/fmt/format.h
++++ b/include/fmt/format.h
+@@ -315,7 +315,7 @@ struct float128 {};
+ template <typename T> using is_float128 = std::is_same<T, float128>;
+ 
+ #if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__)
+-constexpr bool is_big_endian = __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__;
++inline constexpr bool is_big_endian = __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__;
+ #elif defined(__BIG_ENDIAN__)
+ constexpr bool is_big_endian = true;
+ #elif defined(__LITTLE_ENDIAN__)  // IAR
+@@ -915,11 +915,11 @@ template <typename Float> auto to_decimal(Float value) noexcept -> dec_fp<>;
+ // 5 (or 1/5 for k < 0) to the k as a fixed-width significand * 2**exp, top bit
+ // set in work_limbs little-endian limbs, folding 2**k into the exponent.
+ namespace pow10 {
+-constexpr int work_bits = 320;                  // internal working precision
+-constexpr int work_limbs = work_bits / 64;      // working limbs (5)
+-constexpr int result_bits = 256;                // bits kept in a returned power
+-constexpr int result_limbs = result_bits / 64;  // result limbs (4)
+-constexpr int max_exp = 6000;
++inline constexpr int work_bits = 320;                  // internal working precision
++inline constexpr int work_limbs = work_bits / 64;      // working limbs (5)
++inline constexpr int result_bits = 256;                // bits kept in a returned power
++inline constexpr int result_limbs = result_bits / 64;  // result limbs (4)
++inline constexpr int max_exp = 6000;
+ 
+ // out[0..na+nb) = a[0..na) * b[0..nb), base 2**64, little endian.
+ inline void mul(const uint64_t* a, int na, const uint64_t* b, int nb,
+diff --git a/src/fmt.cc b/src/fmt.cc
+index 221ea8b..9cbd9c6 100644
+--- a/src/fmt.cc
++++ b/src/fmt.cc
+@@ -7,7 +7,9 @@
+ 
  module;
-
+ 
 -#define FMT_MODULE
 +#ifndef FMT_MODULE
 +#  define FMT_MODULE
 +#endif
-
+ 
  #ifdef _MSVC_LANG
  #  define FMT_CPLUSPLUS _MSVC_LANG

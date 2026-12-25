@@ -8,12 +8,15 @@ MAKEFLAGS+= --warn-undefined-variables  # Warn when an undefined variable is ref
 
 # TODO: export CMAKE_CXX_COMPILER_LAUNCHER=ccache
 # TODO: export CMAKE_C_COMPILER_LAUNCHER=ccache
+# XXX export CMAKE_BUILD_TYPE=Release
 export CMAKE_CONFIG_TYPE=Release
 export CMAKE_CONFIGURATION_TYPES="Release;Debug"
 export CMAKE_EXPORT_COMPILE_COMMANDS=YES
 export CMAKE_GENERATOR=Ninja
 # XXX export CMAKE_INSTALL_PREFIX="${HOME}/.local"
 # XXX export CMAKE_PREFIX_PATH="${HOME}/.local"
+
+export CTEST_OUTPUT_ON_FAILURE=YES
 
 # NOTE: only to use experimental cmake versions:
 # TODO: export PATH="${HOME}/.local/bin:${PATH}"
@@ -22,7 +25,7 @@ export hostSystemName:=$(shell uname)
 
 ifeq (${hostSystemName},Darwin)
 
-  ### NOTE: to test clang++-22:
+  ### NOTE: to test clang++-23:
   ifeq (${CXX},clang++)
     STDLIB:=libc++
     SYSROOT:=$(shell xcrun --show-sdk-path)
@@ -64,16 +67,15 @@ else ifeq (${hostSystemName},Linux)
   # export CMAKE_CXX_STDLIB_MODULES_JSON:=${LLVM_DIR}/lib/c++/$(STDLIB).modules.json
 endif
 
-.PHONY: all release check test format clean distclean
+.PHONY: all release check test example format clean distclean
 all: .init ## Default make all
 	cmake --workflow --preset dev
 	#XXX cmake --build --preset dev --target all_verify_header_sets
 
 format: distclean ## Format all files
 	codespell -w
-	git ls-files ::*CMakeLists.txt ::*.cmake ::*.cmake.in | xargs gersemi -i
+	git ls-files ::*CMakeLists.txt ::*.cmake ::*.cmake.in | xargs gersemi -i --no-warn-about-unknown-commands
 	git ls-files ::*.c ::*.h ::*.cc ::*.hh ::*.cxx ::*.cpp ::*.hpp ::*.cppm ::*.json | xargs clang-format -i
-
 check: .init ## Run clang-tidy
 	run-clang-tidy -p build/dev \
 	  -checks='-*,-misc-header-*,-misc-include-*,readability-identifier-*,-readability-identifier-length' \
@@ -82,7 +84,7 @@ check: .init ## Run clang-tidy
 	-ninja -C build/dev spell-check
 
 release: ## Make a CI release build
-	cmake --preset ci-${hostSystemName} -D CMAKE_CXX_SCAN_FOR_MODULES=1 # XXX --fresh
+	cmake --preset ci-${hostSystemName} -D CMAKE_CXX_SCAN_FOR_MODULES=1 --log-level=VERBOSE # XXX --fresh
 	ln -sf build/release/compile_commands.json .
 	cmake --build build/release --target all
 	cmake --install build/release --prefix $(CURDIR)/stagedir
@@ -95,18 +97,22 @@ test: release ## Run tests as standalone project
 	cmake --build build/tests -- -v -j 1
 	ctest --test-dir build/tests
 
+example:
+	cmake -G Ninja -S example -B build/example --fresh
+	ninja -C build/example test
+
 .init: requirements.txt .CMakeUserPresets.json CMakePresets.json CMakeLists.txt ## Cmake configure in VERBOSE mode
 	perl -p -e 's/<hostSystemName>/${hostSystemName}/;' .CMakeUserPresets.json > CMakeUserPresets.json
 	#XXX -pip3 install --upgrade -r requirements.txt
-	cmake --preset dev -D CMAKE_CXX_SCAN_FOR_MODULES=YES -D FMT_USE_MODULES=YES --fresh --log-level=VERBOSE
+	cmake --preset dev-trace -D CMAKE_CXX_SCAN_FOR_MODULES=YES -D FMT_USE_MODULES=YES --fresh --log-level=VERBOSE
 	ln -sf build/dev/compile_commands.json .
 	touch .init
 
 clean: ## Remove build directory
 	rm -rf build
 
-distclean: clean ## Remove all build arthefacts
-	rm -rf stagedir .cache .init CMakeUserPresets.json compile_commands.json tags *.bak .*~
+distclean: clean ## Remove all build artefacts
+	rm -rf .cache .init CMakeUserPresets.json compile_commands.json tags *.bak .*~
 	find . -name '*~' -delete
 
 # Helper targets

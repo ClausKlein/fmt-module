@@ -1,22 +1,10 @@
 // Header-only configuration test
 
-#ifdef FMT_MODULE
+// NOTE: only to see what if already included from an other header?
+// TODO(CK): #include <fmt/format.h>
 
-#  ifdef FMT_IMPORT_STD
-import std;
-import std.compat;
-#  else
-#    include <string_view>
-#  endif
-
-import fmt;
-
-#else
-
-#  include "fmt/base.h"
-#  include "fmt/ostream.h"
-
-#endif
+#include "fmt/base.h"
+#include "fmt/ostream.h"
 
 // NOLINTNEXTLINE(bugprone-exception-escape)
 auto main() -> int {

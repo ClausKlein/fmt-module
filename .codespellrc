@@ -2,6 +2,6 @@
 builtin = clear,rare,names,informal,code
 check-filenames =
 check-hidden =
-skip = */.git,*/build,*/prefix,*/stage,.TODO.txt
+skip = */.git,*/.cache/,*/build,*/prefix,*/stagedir,.TODO.txt
 quiet-level = 2
-ignore-words-list = claus,deque,endcode,keep-alives,nmake,stdio,UInt,iff,WRONLY,pres,copyable
+ignore-words-list = claus,deque,endcode,keep-alives,nmake,stdio,UInt,iff,ws,WRONLY,pres,copyable

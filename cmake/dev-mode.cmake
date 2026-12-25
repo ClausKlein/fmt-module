@@ -1,14 +1,16 @@
 include(cmake/folders.cmake)
 
-option(FMT_BUILD_TESTING "Use ctest" ON)
+option(FMT_BUILD_TESTING "Use ctest" ${PROJECT_IS_TOP_LEVEL})
 if(FMT_BUILD_TESTING)
     enable_testing()
 
     add_subdirectory(tests)
 
-    if(FMT_USE_MODULES)
+    if(FMT_MODULE)
         add_subdirectory(module/tests)
     endif()
+
+    add_subdirectory(example)
 endif()
 
 option(FMT_BUILD_MCSS_DOCS "Build documentation using Doxygen and m.css" OFF)
