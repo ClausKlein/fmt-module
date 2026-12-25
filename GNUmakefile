@@ -16,6 +16,8 @@ export CMAKE_GENERATOR=Ninja
 # XXX export CMAKE_INSTALL_PREFIX="${HOME}/.local"
 # XXX export CMAKE_PREFIX_PATH="${HOME}/.local"
 
+export CTEST_OUTPUT_ON_FAILURE=YES
+
 # NOTE: only to use experimental cmake versions:
 # TODO: export PATH="${HOME}/.local/bin:${PATH}"
 

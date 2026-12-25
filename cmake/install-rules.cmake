@@ -25,10 +25,10 @@ if(FMT_MODULE)
         EXPORT fmtTargets
         FILE_SET HEADERS
         FILE_SET public_modules DESTINATION ${FMT_INSTALL_CMAKEDIR}/module
-        # There's currently no convention for this location
-        CXX_MODULES_BMI
-            DESTINATION
-                ${FMT_INSTALL_CMAKEDIR}/bmi-${CMAKE_CXX_COMPILER_ID}_$<CONFIG>
+        # # There's currently no convention for this location
+        # CXX_MODULES_BMI
+        #     DESTINATION
+        #         ${FMT_INSTALL_CMAKEDIR}/bmi-${CMAKE_CXX_COMPILER_ID}_$<CONFIG>
     )
 else()
     install(TARGETS fmt EXPORT fmtTargets FILE_SET HEADERS)

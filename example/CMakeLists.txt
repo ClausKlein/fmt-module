@@ -32,7 +32,7 @@ option(
     ON
 )
 
-option(USE_INLINE_VARIABLE "Declare the constexpr variable as inline" OFF)
+option(USE_INLINE_VARIABLE "Declare the constexpr variable as inline" ON)
 
 option(
     USE_FUNCTION_TEMPLATE
@@ -132,9 +132,9 @@ target_sources(
 )
 
 # Build the module consumer.
-add_executable(main "${PROJECT_BINARY_DIR}/main.cpp")
-target_link_libraries(main PRIVATE example)
+add_executable(example-main "${PROJECT_BINARY_DIR}/main.cpp")
+target_link_libraries(example-main PRIVATE example)
 
 enable_testing()
 
-add_test(NAME main COMMAND main)
+add_test(NAME example-main COMMAND example-main)

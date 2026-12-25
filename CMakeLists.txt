@@ -8,10 +8,35 @@ project(
     fmt
     VERSION 12.2.2.1
     DESCRIPTION "A modern formatting library"
-    HOMEPAGE_URL https://fmt.dev/12.0/
+    HOMEPAGE_URL https://fmt.dev/12.2/
     LANGUAGES CXX
 )
 #==================================================
+
+# ---------------------------------------------------------------------------
+# Ensure binaries find the correct libstdc++ at runtime when using a
+# non-system GCC (e.g. /opt/gcc-16). Without this, CTest fails because the
+# dynamic linker finds the system's older libstdc++ which lacks required
+# GLIBCXX symbols.
+# ---------------------------------------------------------------------------
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(_suffix .so)
+    if(APPLE)
+        set(_suffix .dylib)
+    endif()
+    execute_process(
+        COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libstdc++${_suffix}
+        OUTPUT_VARIABLE _gcc_stdcxx_path
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if(_gcc_stdcxx_path)
+        cmake_path(GET _gcc_stdcxx_path PARENT_PATH _gcc_lib_dir)
+        get_filename_component(_gcc_lib_dir "${_gcc_lib_dir}" REALPATH)
+        list(APPEND CMAKE_BUILD_RPATH "${_gcc_lib_dir}")
+        message(STATUS "GCC libstdc++ rpath: ${_gcc_lib_dir}")
+    endif()
+endif()
+# ---------------------------------------------------------------------------
 
 include(cmake/variables.cmake)
 
@@ -29,8 +54,6 @@ if(CMAKE_CXX_SCAN_FOR_MODULES AND CMAKE_CXX_STDLIB_MODULES_JSON)
     list(APPEND CPPdefinitions FMT_IMPORT_STD)
     list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
 endif()
-
-message(DEBUG "CMAKE_CXX_COMPILER_IMPORT_STD=${CMAKE_CXX_COMPILER_IMPORT_STD}")
 
 message(STATUS "CMAKE_CXX_SCAN_FOR_MODULES=${CMAKE_CXX_SCAN_FOR_MODULES}")
 message(STATUS "CPPdefinitions=${CPPdefinitions}")
