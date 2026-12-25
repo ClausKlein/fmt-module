@@ -47,9 +47,8 @@ if(NOT CMAKE_CXX_STANDARD)
 endif()
 
 option(FMT_MODULE "Export a CXX_MODULE fmt-module if possible" ON)
-option(FMT_IMPORT_STD "Import the module std" ${FMT_MODULE})
 
-if(CMAKE_CXX_SCAN_FOR_MODULES AND CMAKE_CXX_STDLIB_MODULES_JSON)
+if(FMT_MODULE AND CMAKE_CXX_SCAN_FOR_MODULES AND CMAKE_CXX_STDLIB_MODULES_JSON)
     list(APPEND CPPdefinitions FMT_MODULE)
     list(APPEND CPPdefinitions FMT_IMPORT_STD)
     list(APPEND CPPdefinitions FMT_ATTACH_TO_GLOBAL_MODULE)
@@ -83,7 +82,7 @@ cpmaddpackage(
 # ---- Collect the fmt library sources ----
 # -----------------------------------------
 
-# TODO(CK): manually  apply the patch if needed (compare) and possible!
+# TODO(CK): apply the patch manually if needed (compare) and possible!
 if(
     EXISTS ${fmt_SOURCE_DIR}/src/fmt.cc
     AND NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/module/fmt.cppm
@@ -106,12 +105,7 @@ configure_file(
     COPYONLY
 )
 
-file(
-    GLOB_RECURSE _fmt_all_sources
-    CONFIGURE_DEPENDS
-    RELATIVE ${CMAKE_CURRENT_LIST_DIR}
-    module/*.cc
-)
+set(_fmt_all_sources module/format.cc module/os.cc)
 
 # -----------------------------------------
 # -----------------------------------------
