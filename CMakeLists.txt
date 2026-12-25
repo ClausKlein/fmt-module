@@ -73,7 +73,7 @@ include(cmake/CPM.cmake)
 cpmaddpackage(
     NAME fmt
     GITHUB_REPOSITORY fmtlib/fmt
-    GIT_TAG main
+    GIT_TAG 427452b47f22ca267dae6604044d1d3ae63ee3d0 # 12.2.0-279-g427452b4
     VERSION 12.2.2.1
     DOWNLOAD_ONLY ON
     PATCH_COMMAND git apply -p 1 ${CMAKE_CURRENT_SOURCE_DIR}/fmt.patch
